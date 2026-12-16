@@ -43,6 +43,7 @@ try {
   writeFileSync(join(out, 'dossier.json'), dossier);
   console.log(`dossier.json written: ${Buffer.byteLength(dossier)} bytes`);
   console.log('Nine lies per harbour, 144 in all — catch them before the lamp room floods.');
+  console.log('16 harbours, 3 flames, one lamp: every wrong tap lets the sea in.');
   console.log('game/ and screenshots/ copied to', out);
 } catch (err) {
   if (err instanceof DossierError) {
