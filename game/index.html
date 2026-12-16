@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FALSELIGHT — the lamp lies 9 times a scene · 16 harbours, 144 differences</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1100px 620px at 50% -8%, #1d3461 0%, #0d1b3e 55%, #081228 100%);
+    color: #eef4ff; min-height: 100vh; overflow-x: hidden;
+  }
+  #wrap { width: 1264px; max-width: 99vw; margin: 0 auto; padding: 10px 8px 14px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif; font-size: 34px; letter-spacing: .14em;
+    color: #ffeeb8; text-shadow: 0 2px 0 #7a5a14, 0 4px 16px rgba(0,0,0,.6); white-space: nowrap;
+  }
+  h1 .lies { color: #ef476f; }
+  #tagline { font-size: 13.5px; color: #b9c9e8; line-height: 1.35; }
+  #hud { display: flex; gap: 9px; align-items: stretch; margin: 10px 0 9px; }
+  .chip {
+    background: rgba(255,255,255,.07); border: 1.6px solid rgba(255,209,102,.4);
+    border-radius: 13px; padding: 6px 14px 7px; text-align: center; min-width: 104px;
+  }
+  .chip .lab { font-size: 10.5px; letter-spacing: .16em; color: #9db4d8; text-transform: uppercase; }
+  .chip .val { font-size: 23px; font-weight: 800; line-height: 1.12; }
+  #chip-remain { background: #ef476f; border-color: #ffb3c6; min-width: 156px; }
+  #chip-remain .lab { color: #ffe3ec; }
+  #chip-remain .val { font-size: 27px; }
+  #chip-scene { flex: 1; text-align: left; }
+  #scene-name { font-family: Georgia, serif; font-size: 21px; font-weight: bold; color: #ffeeb8; }
+  #scene-place { font-size: 12.5px; color: #b9c9e8; }
+  #strikes { font-size: 21px; letter-spacing: 3px; }
+  #strikes .lost { opacity: .2; filter: grayscale(1); }
+  #timerbar { height: 13px; border-radius: 8px; background: rgba(255,255,255,.13); overflow: hidden; border: 1.4px solid rgba(255,255,255,.25); }
+  #timerfill { height: 100%; width: 100%; background: linear-gradient(90deg, #06d6a0, #ffd166); transition: width .25s linear; }
+  #timerfill.low { background: linear-gradient(90deg, #ef476f, #ff8fa3); }
+  #panels { display: flex; gap: 12px; margin-top: 9px; }
+  .panel { flex: 1; position: relative; border-radius: 16px; overflow: hidden; border: 3px solid rgba(255,209,102,.5); box-shadow: 0 12px 34px rgba(0,0,0,.55); cursor: crosshair; background: #0d1b3e; }
+  .panel.active { border-color: #ffd166; }
+  .panel svg { display: block; width: 100%; height: auto; }
+  .panel .which {
+    position: absolute; top: 8px; left: 10px; z-index: 3; background: rgba(8,16,38,.8);
+    padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em;
+  }
+  .marker { position: absolute; z-index: 4; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none;
+    border: 4px solid #06d6a0; border-radius: 50%; box-shadow: 0 0 0 3px rgba(6,30,24,.55), inset 0 0 0 2px rgba(255,255,255,.5);
+    animation: pop .45s cubic-bezier(.2,1.8,.4,1); }
+  .marker b { position: absolute; right: -9px; top: -13px; background: #06d6a0; color: #07301f; width: 25px; height: 25px;
+    border-radius: 50%; display: grid; place-items: center; font-size: 14.5px; border: 2.4px solid #eafff6; }
+  @keyframes pop { 0% { transform: scale(2.1); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .wrongx { position: absolute; z-index: 5; font-size: 44px; font-weight: 900; color: #ef476f; margin: -26px 0 0 -15px;
+    text-shadow: 0 0 0 #fff, 2px 2px 0 rgba(0,0,0,.6); pointer-events: none; animation: shake .5s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px) rotate(-8deg); } 75% { transform: translateX(7px) rotate(8deg); } }
+  .hintring { position: absolute; z-index: 4; width: 148px; height: 148px; margin: -74px 0 0 -74px; pointer-events: none;
+    border: 4px dashed #ffd166; border-radius: 50%; animation: pulse 0.8s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(.86); opacity: .65; } to { transform: scale(1.05); opacity: 1; } }
+  #reticle { position: absolute; z-index: 6; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none;
+    border: 3px solid rgba(255,255,255,.92); border-radius: 50%; box-shadow: 0 0 0 2px rgba(10,20,44,.65); display: none; }
+  #reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; background: #ffd166; border-radius: 50%; }
+  #below { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  #dots { display: flex; gap: 5px; flex: 1; }
+  .dot { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800;
+    background: rgba(255,255,255,.09); border: 1.8px solid rgba(255,255,255,.28); color: #b9c9e8; }
+  .dot.done { background: #06d6a0; color: #07301f; border-color: #b8ffe4; }
+  .dot.now { background: #ffd166; color: #4a2c00; border-color: #fff3c4; transform: scale(1.14); }
+  button {
+    font: inherit; font-weight: 800; font-size: 15px; border: 0; border-radius: 12px; cursor: pointer;
+    padding: 10px 18px; background: #ffd166; color: #4a2c00; box-shadow: 0 4px 0 #b57e14; transition: transform .08s;
+  }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b57e14; }
+  button.ghost { background: rgba(255,255,255,.11); color: #eef4ff; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #toast {
+    position: fixed; left: 50%; top: 118px; transform: translateX(-50%) translateY(-8px); z-index: 40;
+    background: rgba(10,20,48,.94); border: 2px solid #ffd166; color: #ffeeb8; font-weight: 800; font-size: 19px;
+    padding: 10px 26px; border-radius: 999px; opacity: 0; pointer-events: none; transition: all .25s; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .overlay {
+    position: fixed; inset: 0; z-index: 30; display: none; place-items: center;
+    background: rgba(5,10,28,.68); backdrop-filter: blur(2.5px);
+  }
+  .overlay.show { display: grid; }
+  .card {
+    width: 880px; max-width: 96vw; max-height: 94vh; overflow: auto; text-align: center;
+    background: linear-gradient(165deg, #1d3461, #0d1b3e); border: 3px solid #ffd166;
+    border-radius: 24px; padding: 28px 40px 30px; box-shadow: 0 30px 80px rgba(0,0,0,.65);
+  }
+  .card h2 { font-family: Georgia, serif; font-size: 46px; color: #ffeeb8; letter-spacing: .12em; }
+  .card h2 .lies { color: #ef476f; }
+  .card p { font-size: 16.5px; line-height: 1.55; color: #d7e3f7; margin: 12px auto; max-width: 700px; }
+  .stats { display: flex; gap: 12px; justify-content: center; margin: 18px 0; flex-wrap: wrap; }
+  .stats .chip { min-width: 128px; }
+  .howto { display: flex; gap: 12px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  .howto div { background: rgba(255,255,255,.06); border: 1.4px solid rgba(255,209,102,.35); border-radius: 14px; padding: 11px 15px; width: 196px; font-size: 13.5px; line-height: 1.45; color: #d7e3f7; }
+  .howto b { display: block; font-size: 15px; color: #ffeeb8; margin-bottom: 3px; }
+  #seedrow { margin-top: 15px; font-size: 13.5px; color: #9db4d8; }
+  #seedrow input { font: inherit; width: 110px; padding: 6px 10px; border-radius: 9px; border: 1.6px solid rgba(255,209,102,.5); background: rgba(0,0,0,.3); color: #ffeeb8; text-align: center; }
+  .big { font-size: 20px; padding: 14px 38px; border-radius: 15px; margin-top: 14px; }
+  #keys { font-size: 12.5px; color: #8298bd; margin-top: 9px; text-align: center; }
+  .floatscore { position: fixed; z-index: 45; font-weight: 900; font-size: 24px; color: #06d6a0; pointer-events: none;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.55); animation: rise 1s ease-out forwards; }
+  @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-56px); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>FALSE<span class="lies">LIGHT</span></h1>
+    <div id="tagline">The lamp lies 9 times a scene — 16 painted harbours, 144 planted differences,<br>
+    3 wrong taps floods the lamp room. Click every lie, on either picture.</div>
+  </header>
+
+  <div id="hud">
+    <div class="chip" id="chip-scene">
+      <div class="lab" id="scene-count">Harbour 1 / 16</div>
+      <div id="scene-name">Mercusuar Tanjung</div>
+      <div id="scene-place">the lighthouse point, first watch</div>
+    </div>
+    <div class="chip" id="chip-remain">
+      <div class="lab">Differences left</div>
+      <div class="val"><span id="remain">9</span> <span style="font-size:15px">to find</span></div>
+    </div>
+    <div class="chip"><div class="lab">Found</div><div class="val" id="found">0 / 9</div></div>
+    <div class="chip"><div class="lab">Score</div><div class="val" id="score">0</div></div>
+    <div class="chip"><div class="lab">Time</div><div class="val" id="time">1:48</div></div>
+    <div class="chip"><div class="lab">Wrong taps</div><div id="strikes">🪔🪔🪔</div></div>
+  </div>
+  <div id="timerbar"><div id="timerfill"></div></div>
+
+  <div id="panels">
+    <div class="panel active" id="panel-left"><div class="which">◀ THE HARBOUR</div><div id="svg-left"></div></div>
+    <div class="panel" id="panel-right"><div class="which">THE FALSELIGHT ▶</div><div id="svg-right"></div></div>
+  </div>
+
+  <div id="below">
+    <div id="dots"></div>
+    <button id="btn-hint">💡 Hint (<span id="hints">3</span>)</button>
+    <button id="btn-pause" class="ghost">⏸ Pause</button>
+    <button id="btn-sound" class="ghost">🔊 Sound</button>
+    <button id="btn-restart" class="ghost">↺ New watch</button>
+  </div>
+  <div id="keys">Mouse: click a difference on either picture · Keyboard: arrows / WASD move the ring, Tab switches picture,
+  Enter guesses, H hint, P pause, M mute · A wrong tap costs 10 seconds and drowns one lamp flame.</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="overlay show" id="ov-title">
+  <div class="card">
+    <h2>FALSE<span class="lies">LIGHT</span></h2>
+    <p>The lighthouse lamp has started lying. In every harbour picture it plants
+    <b>nine false details</b> — a buoy changes colour, a sign re-spells itself, a keeper
+    turns around. Catch all <b>144 differences</b> across <b>16 painted harbours</b>,
+    from the fish quay to the lamp room itself, before the clock — or the rising
+    water — takes your three flames.</p>
+    <div class="howto">
+      <div><b>👀 Spot it</b>Compare the harbour (left) with the falselight (right). Click the difference on either picture.</div>
+      <div><b>🪔 Three flames</b>A wrong tap costs 10 seconds and drowns a flame. Lose all three and the lamp room floods.</div>
+      <div><b>🔥 Streaks pay</b>Fast finds chain a ×2…×5 multiplier. Hints ring the neighbourhood, never the answer.</div>
+      <div><b>🌊 It gets subtler</b>Later harbours lie in shades, nudges and half-sizes instead of vanishings.</div>
+    </div>
+    <button class="big" id="btn-start">▶ Begin the watch</button>
+    <div id="seedrow">Seed <input id="seed-input" inputmode="numeric"> — same seed, same 144 lies. Share it and race a friend.</div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-clear">
+  <div class="card">
+    <h2 id="clear-title">Harbour clear!</h2>
+    <p id="clear-text"></p>
+    <div class="stats" id="clear-stats"></div>
+    <button class="big" id="btn-next">Next harbour ▶</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-end">
+  <div class="card">
+    <h2 id="end-title">The lamp tells the truth</h2>
+    <p id="end-text"></p>
+    <div class="stats" id="end-stats"></div>
+    <button class="big" id="btn-again">↺ Stand another watch</button>
+    <div id="seedrow">Seed <b id="end-seed"></b> — send it to a friend; their 144 lies will match yours.</div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-pause">
+  <div class="card">
+    <h2>Paused</h2>
+    <p>The tide waits. So do the lies.</p>
+    <button class="big" id="btn-resume">▶ Keep hunting</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
